@@ -21,9 +21,6 @@ set :assets_dependencies, %w[app/assets app/javascript lib/assets vendor/assets 
 
 set :backend_deploy_to, -> { fetch(:backend_deploy_path) }
 
-# To get the backend path into whenever
-set :whenever_variables,
-    -> { "\"environment=#{fetch :whenever_environment}&backend_path=#{fetch(:backend_deploy_to)}/current\"" }
 set :whenever_identifier, -> { "#{fetch(:application)}_#{fetch(:stage)}" }
 
 # clear the previous precompile task
@@ -40,12 +37,11 @@ append :linked_dirs,  'log', 'tmp/pids', 'tmp/cache', 'tmp/sockets', 'public/sys
 
 set :keep_releases, 10
 
+# The backend's schedule is systemd timers on hpc-g (service-config: nixos/hosts/hpc-g/jobs.nix).
 desc 'Deploy primer-monitor backend'
 task :backend do
-  set :whenever_roles, [:backend]
   invoke 'backend:git'
   invoke 'backend:bundle'
-  invoke 'backend:update_crontab'
 end
 
 # Capistrano task namespaces are long by nature
@@ -70,26 +66,17 @@ namespace :backend do # rubocop:disable Metrics/BlockLength
     end
   end
 
-  desc 'Update the crontab on the backend'
-  # Apparently I can't change whenever_path per role, so I had to recreate the command here
-  task :update_crontab do
-    on roles(:backend) do
-      within "#{fetch(:backend_deploy_to)}/current" do
-        with fetch(:whenever_command_environment_variables) do
-          args = fetch(:whenever_command) + [fetch(:whenever_update_flags), '--roles=backend', load_file]
-          execute(*args)
-        end
-      end
-    end
-  end
-
-  desc 'Install gems'
+  desc 'Install the pinned ruby and gems'
   task :bundle do
-    # hpc-g has its own rbenv, so it can build its gems locally.
+    # hpc-g runs upload.rb (load_to_db in summarize_variants.nf) with its own rbenv. Installs the ruby in
+    # .ruby-version if missing, updating ruby-build to know it. On NixOS, builds run in rbbuild, which gives
+    # them a regular Linux layout (service-config: nixos/hosts/hpc-g/ruby.nix).
     on roles(:backend) do
-      within "#{fetch(:backend_deploy_to)}/current" do
-        execute(:bundle, :install)
-      end
+      build = 'R=$HOME/.rbenv; V=$(cat .ruby-version); ' \
+              '[ -d "$R/versions/$V" ] || { git -C "$R/plugins/ruby-build" pull -q && "$R/bin/rbenv" install "$V"; } && ' \
+              '"$R/bin/rbenv" exec bundle install'
+      execute("cd #{fetch(:backend_deploy_to)}/current && " \
+              "if command -v rbbuild >/dev/null; then rbbuild -c '#{build}'; else bash -c '#{build}'; fi")
     end
     # The cluster host shares HOME=/data/primer-monitor and its rbenv with the SGE nodes. Run bundle install on
     # a node so native extensions link against the nodes' glibc (2.28) rather than the submit host's.
