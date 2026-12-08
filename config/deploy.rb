@@ -81,10 +81,12 @@ namespace :backend do # rubocop:disable Metrics/BlockLength
     # The cluster host shares HOME=/data/primer-monitor and its rbenv with the SGE nodes. Run bundle install on
     # a node so native extensions link against the nodes' glibc (2.28) rather than the submit host's.
     # -sync y blocks until the job ends and returns its exit status, so a failed install fails the deploy.
+    # The nodes lack patch and git, which nokogiri's source build needs; pixi exec supplies them.
     on roles(:cluster) do
       execute(:qsub, '-sync y -b y -j y -N bundle_install',
               "-o #{fetch(:backend_deploy_to)}/bundle_install.log",
-              "bash -lc 'cd #{fetch(:backend_deploy_to)}/current && bundle install'")
+              "bash -lc 'cd #{fetch(:backend_deploy_to)}/current && " \
+              "$HOME/.pixi/bin/pixi exec --spec patch --spec git -- bundle install'")
       # Fail the deploy if any extension in the shared rbenv still needs a newer glibc than the nodes have.
       execute("bash -lc 'cd #{fetch(:backend_deploy_to)}/current && bin/check_glibc_compat 2.28'")
     end
