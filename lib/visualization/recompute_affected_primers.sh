@@ -35,6 +35,9 @@ variants_counts_bed="$$_variants_with_counts.bed";
 echo_log "starting DB fetch"
 "$(dirname "$0")/extract_all_variants.sh" "$cutoff_date" "$organism_slug" > "$variants_bed";
 echo_log "DB fetch done"
+if [ ! -s "$variants_bed" ]; then
+  echo_log "WARNING: no $organism_slug variants collected since $cutoff_date; all primers will show as unaffected"
+fi
 shift 6;
 
 lineage_set_names=()

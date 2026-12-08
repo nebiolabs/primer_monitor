@@ -2,7 +2,7 @@
 
 # gets BED file of variants from DB, no lineage filtering
 
-set -e
+set -eo pipefail # a psql failure must fail the script, not vanish into the pipe
 
 if (($# < 1)); then
     echo "usage: extract_all_variants.sh <date cutoff> <organism slug>" >&2;
@@ -23,4 +23,5 @@ INNER JOIN organisms ON organisms.id=organism_taxa.organism_id \
 WHERE (date_collected >= '$1' \
 OR (date_collected IS NULL AND date_submitted >= '$1')) AND organisms.slug='$2' \
 ORDER BY variant_sites.ref_start, variant_sites.ref_end, variant_sites.variant_type, variant_sites.variant;" --csv -t \
-| tr "," "\t" | grep -v -E "[[:blank:]][0-9]+N"
+| tr "," "\t" | { grep -v -E "[[:blank:]][0-9]+N" || [ $? -eq 1 ]; }
+# grep exits 1 when it outputs no lines. No variants in the lookback window (e.g. an off-season organism) is not an error.
