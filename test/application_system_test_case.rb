@@ -2,6 +2,26 @@
 
 require 'test_helper'
 
+# Capybara 3.40.0 ends ChromeDriver#reset! with Storage.clearDataForOrigin(origin: '*'), which Chrome 158 rejects
+# ("* is not a valid URL"), so every system test errors in teardown (teamcapybara/capybara#2865). Clear cookies
+# for all origins and other storage for the app server's origin instead, the only origin these tests visit.
+# Drop this once a capybara release includes the fix; the version check makes an upgrade fail loudly here.
+raise 'capybara upgraded: check whether the Chrome 158 reset! patch is still needed' unless
+  Gem.loaded_specs['capybara'].version == Gem::Version.new('3.40.0')
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(Module.new do
+  private
+
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
+
+    types = params[:storageTypes].to_s.split(',')
+    super('Network.clearBrowserCookies') if types.delete('cookies')
+    origin = Capybara.current_session.server&.base_url
+    super(cmd, params.merge(origin: origin, storageTypes: types.join(','))) if origin && types.any?
+  end
+end)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [1400, 1400]
 
