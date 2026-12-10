@@ -1,0 +1,24 @@
+# Scheduled Dependabot runs re-check open PRs and close any that master has
+# already caught up with ("X is up-to-date now"), so stale bumps don't pile up.
+version: 2
+updates:
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One rolling PR for routine patch/minor bumps instead of one per gem.
+      bundler-minor-patch:
+        update-types: [minor, patch]
+      # All open security fixes in one PR instead of one per alert.
+      bundler-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
