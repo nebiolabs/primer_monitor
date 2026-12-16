@@ -27,7 +27,9 @@ process download_data {
     cpus 16
     memory '35 GB'
     conda "ncbi-datasets-cli unzip zstd"
-    errorStrategy 'retry'
+    // download_ncbi_virus.sh already retries with backoff and exits 75 when NCBI itself keeps failing;
+    // retrying that here would just repeat the same long wait. Anything else gets the usual retries.
+    errorStrategy { task.exitStatus == 75 ? 'terminate' : 'retry' }
     maxRetries 2
     publishDir "${output_path}", mode: 'copy', pattern: '*.zst', overwrite: true
     // mode "link" assumes that the output path is on the same disk as the work directory, switch to copy if not
@@ -40,7 +42,7 @@ process download_data {
     export TMPDIR="!{temp_dir}"
 
     date_today=$(date +%Y-%m-%d)
-    datasets download virus genome taxon !{taxon_id} --complete-only --host human --filename tmp.zip
+    !{primer_monitor_path}/lib/download_ncbi_virus.sh !{taxon_id} tmp.zip
     unzip tmp.zip
     zstd --long=30 --ultra -22 -T!{task.cpus} ncbi_dataset/data/data_report.jsonl -o ${date_today}.metadata.zst
     zstd --long=30 --ultra -22 -T!{task.cpus} ncbi_dataset/data/genomic.fna -o ${date_today}.sequences.zst
