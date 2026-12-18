@@ -16,7 +16,7 @@ gem 'rails', '~> 8.1'
 
 gem 'pg', '>=1.2.3'
 # Use Puma as the app server
-gem 'puma', '~> 8.0'
+gem 'puma', '~> 8.2'
 # Use SCSS for stylesheets
 gem 'dartsass-rails'
 # Build JSON APIs with ease. Read more: https://github.com/rails/jbuilder
