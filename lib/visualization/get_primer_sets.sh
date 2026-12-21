@@ -33,7 +33,7 @@ INNER JOIN organism_taxa ON organism_taxa.id=oligo_alignment_positions.organism_
 INNER JOIN organisms ON primer_sets.organism_id=organisms.id \
 WHERE (primer_sets.status='complete' OR primer_sets.status='processing') \
 AND organisms.slug=:'organism_slug' \
-AND oligo_alignment_positions.ref_start IS NOT NULL;" --csv -t | tr "," "\t" > "$primer_sets_tmp"
+AND oligo_alignment_positions.ref_start IS NOT NULL;" --no-align --field-separator=$'\t' --tuples-only > "$primer_sets_tmp"
 
 if [ $# -le 0 ]; then
   # to prevent the rm further down from destroying files, fail if $primer_bed_dir not set
@@ -52,7 +52,7 @@ while read -r seq_name_raw; do
 
   psql -h "$DB_HOST" -d "$DB_NAME" -U "$DB_USER_RO" -v "primer_set_name=$seq_name_raw" \
   <<< "SELECT regexp_replace(name, '\s', '_', 'g'),sequence FROM oligos WHERE primer_set_id=(SELECT id FROM primer_sets WHERE name = :'primer_set_name');" \
-  --csv -t | awk -F',' '{ print ">" $1 "\n" $2 }' > "$primer_fasta_dir/$seq_name.fasta"
+  --no-align --field-separator=$'\t' --tuples-only | awk -F'\t' '{ print ">" $1 "\n" $2 }' > "$primer_fasta_dir/$seq_name.fasta"
 done < <(cut -f 1 < "$primer_sets_tmp" | sort | uniq)
 printf "}\n"
 
