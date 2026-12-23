@@ -7,7 +7,7 @@ class PrimerSetsController < ApplicationController
   # GET /primer_sets
   # GET /primer_sets.json
   def index
-    @organism = Organism.find_by(slug: params[:organism_slug])
+    @organism = Organism.find_by!(slug: params.expect(:organism_slug))
 
     @subscriptions = PrimerSetSubscription.subscriptions_for_user_by_primer_set(current_user)
 

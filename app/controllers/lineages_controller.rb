@@ -7,7 +7,7 @@ class LineagesController < ApplicationController
   def index
     authorize! :index, LineagesController
     if params.key? :organism_slug
-      @organism = Organism.find_by(slug: params[:organism_slug])
+      @organism = Organism.find_by!(slug: params.expect(:organism_slug))
 
       @lineages = LineageInfo.where(organism_id: @organism.id).select(:name, :times_seen, :last_seen).to_a
     else
@@ -18,8 +18,8 @@ class LineagesController < ApplicationController
 
   def show
     authorize! :show, LineagesController
-    @organism = Organism.find_by(slug: params[:organism_slug])
-    @lineage = Lineage.find_by(name: params[:name])
+    @organism = Organism.find_by!(slug: params.expect(:organism_slug))
+    @lineage = Lineage.find_by!(name: params.expect(:name), organism_id: @organism.id)
     @lineage_info = LineageInfo.find_by(organism_id: @organism.id, name: @lineage.name)
 
     load_window

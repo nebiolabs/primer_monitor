@@ -23,6 +23,12 @@ Rails.application.routes.draw do
   # hardcoded legacy redirect
   get 'lineages', to: 'lineages#index'
 
+  # slugs are lowercase, but outside links build them from the organism's name (/organisms/SARS-CoV-2/...)
+  get 'organisms/:slug(/*rest)', format: false, constraints: { slug: %r{[^/]*[A-Z][^/]*} },
+                                 to: redirect { |_params, request|
+                                   request.fullpath.sub(%r{\A/organisms/[^/?]+}, &:downcase)
+                                 }
+
   resources :organisms, param: :slug do
     resources :lineage_variants, only: [:index] do
       get :variant_overlaps, on: :collection

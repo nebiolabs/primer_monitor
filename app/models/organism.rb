@@ -6,6 +6,9 @@ class Organism < ApplicationRecord
   has_many :organism_taxa, dependent: :destroy
   has_many :lineage_variant_primer_overlaps, dependent: :destroy
 
+  # routes redirect any slug with capitals to its lowercase form, so a capitalized slug could never be reached
+  validates :slug, format: { without: /[A-Z]/, message: 'must be lowercase' }
+
   def to_s
     name
   end

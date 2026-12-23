@@ -28,6 +28,31 @@ class LineagesControllerTest < ActionDispatch::IntegrationTest
     assert_select 'td', text: primer_sets(:one).name
   end
 
+  test 'redirects a capitalized organism slug to the lowercase one' do
+    get "/organisms/SARS-CoV-2/lineages/#{@lineage.name}?days=30"
+
+    assert_redirected_to "/organisms/sars-cov-2/lineages/#{@lineage.name}?days=30"
+    assert_response :moved_permanently
+  end
+
+  test 'redirects a capitalized slug on the organism page itself' do
+    get '/organisms/SARS-CoV-2'
+
+    assert_redirected_to '/organisms/sars-cov-2'
+  end
+
+  test 'returns 404 for an unknown lineage' do
+    get organism_lineage_url(organism_slug: @organism.slug, name: 'NO.SUCH.LINEAGE')
+
+    assert_response :not_found
+  end
+
+  test 'returns 404 for an unknown organism' do
+    get organism_lineage_url(organism_slug: 'no-such-organism', name: @lineage.name)
+
+    assert_response :not_found
+  end
+
   test 'serves a primer set as a BED track' do
     get organism_lineage_primer_track_url(organism_slug: @organism.slug, lineage: @lineage.name,
                                           set: primer_sets(:one).id, format: :text)

@@ -78,7 +78,7 @@ class OrganismsController < ApplicationController
   private
 
   def set_organism
-    @organism = Organism.find_by(slug: params[:slug])
+    @organism = Organism.find_by!(slug: params.expect(:slug))
   end
 
   def organism_params

@@ -11,6 +11,14 @@ class OrganismTest < ActiveSupport::TestCase
     assert_not_nil @organism
   end
 
+  test 'slug must be lowercase' do
+    organism = organisms(:sars_cov2)
+    organism.slug = 'SARS-CoV-2'
+
+    assert_not organism.valid?
+    assert_includes organism.errors[:slug], 'must be lowercase'
+  end
+
   test 'process_lineage_variants_data returns correct data structure on valid JSON' do
     tracks_json = '{"track1": "value1"}'
     defaults_json = '{"tracks": "default_tracks", "lineage": "default_lineage"}'
