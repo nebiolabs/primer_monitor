@@ -31,9 +31,8 @@ class LineagesController < ApplicationController
   # one primer set's primers as a BED track, for the lineage page's diagram
   def primer_track
     authorize! :show, LineagesController
-    @organism = Organism.find_by(slug: params[:organism_slug])
-    @lineage = Lineage.find_by(name: params[:lineage], organism_id: @organism&.id)
-    return head :not_found if @lineage.nil?
+    @organism = Organism.find_by!(slug: params.expect(:organism_slug))
+    @lineage = Lineage.find_by!(name: params.expect(:lineage), organism_id: @organism.id)
 
     load_window
     impacts = Lineages::PrimerImpacts.new(organism: @organism, lineage: @lineage, since: @since)
