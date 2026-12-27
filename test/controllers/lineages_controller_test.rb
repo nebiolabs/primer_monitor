@@ -37,6 +37,17 @@ class LineagesControllerTest < ActionDispatch::IntegrationTest
     assert_select 'p', text: 'Sequences seen: N/A'
   end
 
+  test 'any name a lineage can have forms a working link' do
+    ['B.1.1.7', 'H5N1-2.3', 'GII.4 Sydney', 'A/B', '..A/.b', 'J.2+', 'x?y=1&z#2', '50%', '%2F', 'ü', 'new', 'B.1.json',
+     "O'Neil", '"><b>', 'a;b', 'A\\B', ' A ', "A\nB"].each do |name|
+      lineage = Lineage.create!(name:, organism: @organism)
+      get organism_lineage_url(@organism, lineage.name)
+
+      assert_response :success, "#{name.inspect} at #{request.fullpath}"
+      assert_equal lineage, @controller.view_assigns['lineage']
+    end
+  end
+
   test 'redirects a capitalized organism slug to the lowercase one' do
     get "/organisms/SARS-CoV-2/lineages/#{@lineage.name}?days=30"
 

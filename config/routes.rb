@@ -33,7 +33,9 @@ Rails.application.routes.draw do
     resources :lineage_variants, only: [:index] do
       get :variant_overlaps, on: :collection
     end
-    resources :lineages, param: :name, constraints: { name: /[A-z0-9.]+/ }
+    resources :lineages, only: :index
+    # External lineage callers choose the names, so we can't use the standard resource route.
+    get 'lineages/*name', to: 'lineages#show', as: :lineage, format: false, defaults: { format: 'html' }
     get 'lineage_primer_track', to: 'lineages#primer_track', as: :lineage_primer_track
     resources :primer_sets, only: [:index]
     resources :variant_positions, only: :show, param: :coordinate, constraints: { coordinate: /\d+/ }

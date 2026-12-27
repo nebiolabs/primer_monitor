@@ -5,11 +5,14 @@ class Lineage < ApplicationRecord
   has_many :lineage_calls, dependent: :destroy
   has_many :fasta_records, through: :lineage_calls
 
+  validates :name, presence: true
+  validate :name_forms_a_url
+
   def self.external_link_url(organism, lineage_name)
     # expand this with new organisms as support is added for them
     case organism.slug
     when 'sars-cov-2'
-      "https://outbreak.info/situation-reports?pango=#{lineage_name}"
+      "https://outbreak.info/situation-reports?#{{ pango: lineage_name }.to_query}"
     end
   end
 
@@ -54,5 +57,14 @@ class Lineage < ApplicationRecord
   # Maps each of the given lineage names to the id of the organism's lineage by that name, using one query.
   def self.ids_by_name(names, organism)
     where(organism:, name: names.to_a).pluck(:name, :id).to_h
+  end
+
+  private
+
+  # Names come from external lineage callers and form the lineage's URL. Browsers and routing clean up paths, removing
+  # empty, "." and ".." segments, so a name that cleaning changes could never be reached.
+  def name_forms_a_url
+    path = "/#{name}"
+    errors.add(:name, 'cannot be used in a URL') unless Pathname.new(path).cleanpath.to_s == path
   end
 end

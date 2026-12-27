@@ -65,4 +65,15 @@ class LineageTest < ActiveSupport::TestCase
     assert_equal [rsv_lineage.id], LineageCall.parse(path, rsv, @caller.id).map(&:lineage_id)
     assert_equal [@existing.id], LineageCall.parse(path, @organism, @caller.id).map(&:lineage_id)
   end
+
+  test 'rejects names that cannot form a URL' do
+    ['', ' ', '.', '..', '/A', 'A/', 'A//B', 'A/../B'].each do |name|
+      assert_not Lineage.new(name:, organism: @organism).valid?, "#{name.inspect} should be invalid"
+    end
+  end
+
+  test 'external links escape the lineage name' do
+    assert_equal 'https://outbreak.info/situation-reports?pango=A%26B+1',
+                 Lineage.external_link_url(@organism, 'A&B 1')
+  end
 end

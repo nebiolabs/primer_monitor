@@ -23,7 +23,7 @@ function updateLink() {
     const linkElement = document.getElementById('link');
     if (wrapper.classList.contains('invisible')) {
         const baseLink = location.protocol + '//' + location.host + location.pathname;
-        const fullLink = baseLink + "?primer_sets=" + activeSets.join(',') + ";lineage=" + activeLineageGroup;
+        const fullLink = baseLink + '?' + new URLSearchParams({ primer_sets: activeSets.join(','), lineage: activeLineageGroup });
         linkElement.textContent = fullLink;
         linkElement.href = fullLink;
         wrapper.classList.remove('invisible');
