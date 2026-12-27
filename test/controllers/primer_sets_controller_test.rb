@@ -121,6 +121,9 @@ class PrimerSetsControllerTest < ActionDispatch::IntegrationTest
       delete primer_set_url(@primer_set)
     end
 
-    assert_redirected_to primer_sets_url
+    assert_redirected_to organism_primer_sets_url(@primer_set.organism)
+    follow_redirect!
+
+    assert_response :success
   end
 end

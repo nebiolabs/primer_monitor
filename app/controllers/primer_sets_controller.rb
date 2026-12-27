@@ -81,7 +81,9 @@ class PrimerSetsController < ApplicationController
   def destroy
     @primer_set.destroy
     respond_to do |format|
-      format.html { redirect_to primer_sets_url, notice: 'Primer set was successfully destroyed.' }
+      format.html do
+        redirect_to organism_primer_sets_url(@primer_set.organism), notice: 'Primer set was successfully destroyed.'
+      end
       format.json { head :no_content }
     end
   end
