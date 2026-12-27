@@ -6,12 +6,12 @@
 
 <h3 class="title">Overview:</h3>
 
-<p><span class="bold-text">Sequences seen:</span> <%= @lineage_info['times_seen'] %></p>
+<p><span class="bold-text">Sequences seen:</span> <%= @lineage_info&.times_seen || 'N/A' %></p>
 <br>
 
-<p><span class="bold-text">First seen on:</span> <%= @lineage_info['first_seen'].nil? ? 'N/A' : @lineage_info['first_seen'] %></p>
+<p><span class="bold-text">First seen on:</span> <%= @lineage_info&.first_seen || 'N/A' %></p>
 
-<p><span class="bold-text">Last seen on:</span> <%= @lineage_info['last_seen'].nil? ? 'N/A' : @lineage_info['last_seen'] %></p>
+<p><span class="bold-text">Last seen on:</span> <%= @lineage_info&.last_seen || 'N/A' %></p>
 
 <% unless @lineage.external_link.nil? %>
 <br>

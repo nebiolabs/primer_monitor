@@ -28,6 +28,15 @@ class LineagesControllerTest < ActionDispatch::IntegrationTest
     assert_select 'td', text: primer_sets(:one).name
   end
 
+  test 'the lineage page renders for a lineage missing from the lineage_info view' do
+    lineage = Lineage.create!(name: 'XFG.NEW', organism: @organism)
+
+    get organism_lineage_url(organism_slug: @organism.slug, name: lineage.name)
+
+    assert_response :success
+    assert_select 'p', text: 'Sequences seen: N/A'
+  end
+
   test 'redirects a capitalized organism slug to the lowercase one' do
     get "/organisms/SARS-CoV-2/lineages/#{@lineage.name}?days=30"
 
@@ -49,6 +58,14 @@ class LineagesControllerTest < ActionDispatch::IntegrationTest
 
   test 'returns 404 for an unknown organism' do
     get organism_lineage_url(organism_slug: 'no-such-organism', name: @lineage.name)
+
+    assert_response :not_found
+  end
+
+  test 'returns 404 for a lineage of another organism' do
+    other = Organism.create!(name: 'Other virus', slug: 'other-virus')
+
+    get organism_lineage_url(organism_slug: other.slug, name: @lineage.name)
 
     assert_response :not_found
   end
