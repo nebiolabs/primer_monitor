@@ -5,10 +5,10 @@ class LineageCall < ApplicationRecord
   has_one :fasta_record, dependent: :nullify
 
   # Returns unsaved LineageCall records for each row of calls_csv. Every lineage named in the file must
-  # already exist; Lineage.parse and its import run first.
-  def self.parse(calls_csv, caller_id)
+  # already exist for the organism; Lineage.parse and its import run first.
+  def self.parse(calls_csv, organism, caller_id)
     # Resolve every lineage name in one query rather than one round trip per row.
-    lineage_ids = Lineage.ids_by_name(Lineage.lineage_names(calls_csv))
+    lineage_ids = Lineage.ids_by_name(Lineage.lineage_names(calls_csv), organism)
 
     new_calls = []
     File.foreach(calls_csv) do |line|

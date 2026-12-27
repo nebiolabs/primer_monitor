@@ -47,8 +47,22 @@ class LineageTest < ActiveSupport::TestCase
   end
 
   test 'ids_by_name maps known names and omits unknown ones' do
-    ids = Lineage.ids_by_name(Set['BA.2', 'NOPE.1'])
+    ids = Lineage.ids_by_name(Set['BA.2', 'NOPE.1'], @organism)
 
     assert_equal({ 'BA.2' => @existing.id }, ids)
+  end
+
+  test 'organisms sharing a lineage name each get their own lineage' do
+    rsv = Organism.create!(name: 'RSV', slug: 'rsv')
+    path = calls_csv('OX1.1,BA.2,0.0,')
+
+    assert_empty Lineage.ids_by_name(Set['BA.2'], rsv)
+
+    Lineage.parse(path, rsv, @caller.id).each(&:save!)
+    rsv_lineage = Lineage.find_by!(organism: rsv, name: 'BA.2')
+
+    assert_not_equal @existing, rsv_lineage
+    assert_equal [rsv_lineage.id], LineageCall.parse(path, rsv, @caller.id).map(&:lineage_id)
+    assert_equal [@existing.id], LineageCall.parse(path, @organism, @caller.id).map(&:lineage_id)
   end
 end

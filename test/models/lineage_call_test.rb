@@ -54,7 +54,8 @@ class LineageCallTest < ActiveSupport::TestCase
   teardown { @csv&.unlink }
 
   test 'parse builds a call per row with the lineage id' do
-    calls = LineageCall.parse(calls_csv('OX000001.1,BA.2,0.0,', 'OX000002.1,BA.2,0.5,0.9'), @caller.id)
+    path = calls_csv('OX000001.1,BA.2,0.0,', 'OX000002.1,BA.2,0.5,0.9')
+    calls = LineageCall.parse(path, organisms(:sars_cov2), @caller.id)
 
     assert_equal %w[OX000001.1 OX000002.1], calls.map(&:taxon)
     assert_equal [@lineage.id], calls.map(&:lineage_id).uniq
@@ -66,12 +67,13 @@ class LineageCallTest < ActiveSupport::TestCase
 
     # upload.rb runs without the query cache that tests have, so turn it off to count real queries.
     Lineage.uncached do
-      assert_queries_count(1) { LineageCall.parse(path, @caller.id) }
+      assert_queries_count(1) { LineageCall.parse(path, organisms(:sars_cov2), @caller.id) }
     end
   end
 
   test 'parse raises on a lineage missing from the database' do
-    error = assert_raises(RuntimeError) { LineageCall.parse(calls_csv('OX000001.1,NOPE.1,0.0,'), @caller.id) }
+    path = calls_csv('OX000001.1,NOPE.1,0.0,')
+    error = assert_raises(RuntimeError) { LineageCall.parse(path, organisms(:sars_cov2), @caller.id) }
     assert_match 'Failed to find lineage NOPE.1', error.message
   end
 end

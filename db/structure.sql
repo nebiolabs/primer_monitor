@@ -1654,17 +1654,17 @@ CREATE INDEX index_lineage_variant_primer_overlaps_on_organism_id ON public.line
 
 
 --
--- Name: index_lineages_on_name; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_lineages_on_name ON public.lineages USING btree (name);
-
-
---
 -- Name: index_lineages_on_organism_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_lineages_on_organism_id ON public.lineages USING btree (organism_id);
+
+
+--
+-- Name: index_lineages_on_organism_id_and_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_lineages_on_organism_id_and_name ON public.lineages USING btree (organism_id, name);
 
 
 --
@@ -2257,6 +2257,7 @@ ALTER TABLE ONLY public.proposed_notifications
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227180000'),
 ('20261016120000'),
 ('20261011140000'),
 ('20261011130001'),
