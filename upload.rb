@@ -52,6 +52,20 @@ def parse_options
   slop_opts.to_hash
 end
 
+# Returns the record an option names, or exits if the option is missing or matches nothing
+def find_for_option(model, column, option, value)
+  record = model.find_by(column => value) if value
+  return record if record
+
+  @log.error "fatal: #{option} #{value.inspect} does not match any #{model.model_name.human.downcase}"
+  exit(1)
+end
+
+def import_sequences(metadata_file, variants_file, taxon)
+  import_metadata(metadata_file, taxon)
+  import_variants(variants_file, taxon)
+end
+
 def import_metadata(metadata_file, taxon)
   return unless metadata_file
 
@@ -120,17 +134,15 @@ def main
   opts = parse_options
   @log.level = Logger.const_get(opts[:verbose])
 
-  taxon = OrganismTaxon.find_by(ncbi_taxon_id: opts[:taxon])
-
   setup_db_connection
+  if opts[:import_seqs] || opts[:import_calls]
+    taxon = find_for_option(OrganismTaxon, :ncbi_taxon_id, '--taxon', opts[:taxon])
+  end
+  caller_id = find_for_option(LineageCaller, :name, '--caller', opts[:caller]).id if opts[:import_calls]
+
   ActiveRecord::Base.transaction do
-    if opts[:import_seqs]
-      import_metadata(opts[:metadata_tsv], taxon)
-      import_variants(opts[:variants_tsv], taxon)
-    end
-    if opts[:import_calls]
-      import_lineages(opts[:lineage_csv], opts[:pending], taxon, LineageCaller.find_by(name: opts[:caller]))
-    end
+    import_sequences(opts[:metadata_tsv], opts[:variants_tsv], taxon) if opts[:import_seqs]
+    import_lineages(opts[:lineage_csv], opts[:pending], taxon, caller_id) if opts[:import_calls]
     rebuild_views if opts[:rebuild_views]
   end
 end
