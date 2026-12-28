@@ -76,8 +76,6 @@ group :development do
   gem 'web-console', '>= 3.3.0'
   # for measuring test coverage
   gem 'simplecov'
-  # for generating a search engine sitemap
-  gem 'sitemap_generator'
   gem 'solargraph' # language server for code editors
   gem 'webrick'
 end

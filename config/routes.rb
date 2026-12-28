@@ -19,6 +19,8 @@ Rails.application.routes.draw do
   root 'welcome#index'
   get 'about', to: 'about#show'
   get 'history', to: 'history#show'
+  get 'sitemap.xml', to: 'sitemaps#show', as: :sitemap, format: false, defaults: { format: 'xml' }
+  get 'sitemap.xml.gz', to: redirect('/sitemap.xml'), format: false # the address search engines were given before
 
   # hardcoded legacy redirect
   get 'lineages', to: 'lineages#index'
