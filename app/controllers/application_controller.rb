@@ -8,13 +8,14 @@ class ApplicationController < ActionController::Base
 
   rescue_from CanCan::AccessDenied do |exception|
     respond_to do |format|
-      format.json { head :forbidden, content_type: 'text/html' }
-      if current_user
-        format.html { redirect_to main_app.root_url, notice: exception.message }
-      else
-        format.html { redirect_to new_user_session_path, notice: 'Please log in to gain access' }
+      format.any { head :forbidden } # first, so clients that accept anything get it too
+      format.html do
+        if current_user
+          redirect_to main_app.root_url, notice: exception.message
+        else
+          redirect_to new_user_session_path, notice: 'Please log in to gain access'
+        end
       end
-      format.js { head :forbidden, content_type: 'text/html' }
     end
   end
 
