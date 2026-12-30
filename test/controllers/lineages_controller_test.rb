@@ -95,4 +95,14 @@ class LineagesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  test 'refuses a primer track without a usable lineage' do
+    Airbrake.expects(:notify).never
+
+    [{ days: 90 }, { lineage: '' }, { lineage: ['XFG.CTRL'] }].each do |query|
+      get organism_lineage_primer_track_url(organism_slug: @organism.slug, format: :text, **query)
+
+      assert_response :bad_request, query.inspect
+    end
+  end
 end

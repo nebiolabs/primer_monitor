@@ -4,6 +4,9 @@ class LineagesController < ApplicationController
   DEFAULT_DAYS = 90
   MAX_DAYS = 365
 
+  # 400 error in case of invalid track URLs (e.g. crawlers)
+  rescue_from(ActionController::ParameterMissing) { head :bad_request }
+
   def index
     authorize! :index, LineagesController
     if params.key? :organism_slug
