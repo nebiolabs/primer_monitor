@@ -64,6 +64,12 @@ Airbrake.configure do |c|
   # c.blocklist_keys = Rails.application.config.filter_parameters
 end
 
+# Ignore malformed Content-Type and Accept headers. Vulnerability scanners put exploit strings in them.
+# Rails answers 406, but raises before a controller's rescue_from can handle the error.
+Airbrake.add_filter do |notice|
+  notice.ignore! if notice.stash[:exception].is_a?(Mime::Type::InvalidMimeType)
+end
+
 # A filter that collects request body information. Enable it if you are sure you
 # don't send sensitive information to Airbrake in your body (such as passwords).
 # https://github.com/airbrake/airbrake#requestbodyfilter
