@@ -70,6 +70,22 @@ Airbrake.add_filter do |notice|
   notice.ignore! if notice.stash[:exception].is_a?(Mime::Type::InvalidMimeType)
 end
 
+# Ignore requests for a format that a page does not have, such as a crawler asking for JSON. Rails answers 406.
+# Match the exact class. Its subclass MissingExactTemplate means that a page has no template at all, which is a bug.
+Airbrake.add_filter do |notice|
+  notice.ignore! if notice.stash[:exception].instance_of?(ActionController::UnknownFormat)
+end
+
+# Ignore page requests for records that do not exist, such as mangled or outdated links. Rails answers 404.
+# Keep reporting them when the visitor came from a page on this site, because that page has a broken link.
+# Errors from outside a web request, such as jobs, have no request here and are also still reported.
+Airbrake.add_filter do |notice|
+  request = notice.stash[:rack_request]
+  next unless request && notice.stash[:exception].is_a?(ActiveRecord::RecordNotFound)
+
+  notice.ignore! unless request.referer.to_s.include?("://#{request.host}/")
+end
+
 # A filter that collects request body information. Enable it if you are sure you
 # don't send sensitive information to Airbrake in your body (such as passwords).
 # https://github.com/airbrake/airbrake#requestbodyfilter
